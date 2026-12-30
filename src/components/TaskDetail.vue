@@ -97,6 +97,7 @@ let saved = ''
 /** × и подложка: правки сохраняются, карточка закрывается. Сохранить нельзя — спрашиваем, закрыть ли без них */
 function closeCard() {
   if (busy.value) return
+  if (sheet.value === 'when') { closeWhen(); return }
   if (sheet.value) { sheet.value = ''; return }
   tagInput.value?.flush()
   if (formState() === saved) { app.closeTask(); return }
@@ -168,6 +169,11 @@ function changedFields(t: Task, tpl: ReturnType<typeof templateFrom>): Recurrenc
   return Object.fromEntries(TEMPLATE_KEYS.filter(k => k !== 'subtasks' && !same(tpl[k], t[k])).map(k => [k, tpl[k] ?? null]))
 }
 // Пользователь впервые поставил время начала задаче без времени — предлагаем напомнить в момент начала
+/** Закрыли панель «Когда»: указали только время — значит, на сегодня */
+function closeWhen() {
+  if (time.value && !date.value && !repeat.value) { date.value = app.today; anytime.value = false; noDate.value = false }
+  sheet.value = ''
+}
 function onTimeInput() {
   if (time.value && !remind.value && !remindTouched.value && !task.value?.start_time) remind.value = '0'
 }
@@ -346,14 +352,14 @@ async function share() {
       </div>
     </form>
 
-    <DateSheet v-if="sheet === 'when'" title="Когда" :date="date" :evening="evening" :someday="noDate" :anytime="anytime" :can-anytime="app.anytimeReady" :can-evening="app.eveningReady" @pick="pickWhen" @close="sheet = ''">
-      <div class="space-y-3 border-t border-line pt-3">
+    <DateSheet v-if="sheet === 'when'" title="Когда" :date="date" :evening="evening" :someday="noDate" :anytime="anytime" :can-anytime="app.anytimeReady" :can-evening="app.eveningReady" @pick="pickWhen" @close="closeWhen">
+      <div class="space-y-3 border-y border-line py-3">
         <div class="grid grid-cols-2 gap-2">
           <label class="min-w-0 text-xs text-mute">Время
-            <input v-model="time" type="time" class="input mt-1 !px-2" :disabled="!date" @input="onTimeInput" @change="onTimeInput" />
+            <input v-model="time" type="time" class="input mt-1 !px-2" @input="onTimeInput" @change="onTimeInput" />
           </label>
           <label class="min-w-0 text-xs text-mute">Напомнить
-            <select v-model="remind" class="input mt-1 !px-2" :disabled="!date || !time" @change="remindTouched = true">
+            <select v-model="remind" class="input mt-1 !px-2" :disabled="!time" @change="remindTouched = true">
               <option v-for="o in remindOptions" :key="o[0]" :value="o[0]">{{ o[1] }}</option>
             </select>
           </label>

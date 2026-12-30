@@ -47,6 +47,10 @@ const row = 'flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left tex
         <button v-if="canEvening" type="button" :class="[row, date === app.today && evening && 'bg-accent-soft']" data-test="when-evening" @click="pick(app.today, true)"><span class="w-5 text-center text-accent">☾</span>Вечером</button>
         <button type="button" :class="[row, date === tomorrow && 'bg-accent-soft']" data-test="when-tomorrow" @click="pick(tomorrow)"><span class="w-5 text-center text-accent-pink">→</span>Завтра</button>
       </div>
+      <!-- Время и повтор (их передаёт тот, кто открыл панель) — сразу под быстрыми датами, чтобы не забыть -->
+      <slot />
+      <button v-if="mode === 'when' && canAnytime" type="button" :class="[row, anytime && !date && 'bg-accent-soft']" data-test="when-anytime" @click="pick('', false, false, true)"><span class="w-5 text-center text-teal-500">≡</span>В любое время</button>
+      <button v-if="mode === 'when'" type="button" :class="[row, someday && !date && 'bg-accent-soft']" data-test="no-date" @click="pick('', false, true)"><span class="w-5 text-center">▣</span>Когда-нибудь</button>
       <div class="px-1">
         <div class="mb-1 flex items-center justify-between">
           <span class="px-1 text-sm font-semibold">{{ monthTitle }}</span>
@@ -65,9 +69,6 @@ const row = 'flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left tex
           </template>
         </div>
       </div>
-      <button v-if="mode === 'when' && canAnytime" type="button" :class="[row, anytime && !date && 'bg-accent-soft']" data-test="when-anytime" @click="pick('', false, false, true)"><span class="w-5 text-center text-teal-500">≡</span>В любое время</button>
-      <button v-if="mode === 'when'" type="button" :class="[row, someday && !date && 'bg-accent-soft']" data-test="no-date" @click="pick('', false, true)"><span class="w-5 text-center">▣</span>Когда-нибудь</button>
-      <slot />
       <button v-if="date || someday || anytime" type="button" :class="[row, 'text-red-600']" data-test="when-clear" @click="pick('')"><Icon :name="mode === 'deadline' ? 'flag' : 'calendar'" :size="18" />{{ mode === 'deadline' ? 'Убрать дедлайн' : 'Убрать дату' }}</button>
     </div>
   </div>
