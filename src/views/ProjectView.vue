@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { useAddContext } from '../lib/quickAdd'
 import { computed, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { useApp } from '../stores/app'
 import AutoTextarea from '../components/AutoTextarea.vue'
+import ProjectActions from '../components/ProjectActions.vue'
+import ProjectArchive from '../components/ProjectArchive.vue'
 import ProgressPie from '../components/ProgressPie.vue'
 import TaskRow from '../components/TaskRow.vue'
 import Icon from '../components/Icon.vue'
@@ -22,6 +25,20 @@ const done = computed(() => [...list.value.done].sort((a, b) => (b.done_at ?? ''
 const waiting = computed(() => app.data.recurrences.filter(r => r.project_id === props.id && (!r.ends_on || r.ends_on >= app.today)
   && !list.value.repeating.some(t => t.recurrence_id === r.id)))
 const showDone = ref(false)
+// ---- Круг прогресса: выполнить всё и/или отправить проект в архив
+const router = useRouter()
+const panel = ref<'' | 'actions' | 'move'>('')
+function afterArchive() {
+  const p = project.value
+  panel.value = ''
+  if (!p || p.status !== 'archived') return
+  app.showNotice(`Проект «${p.name}» в архиве`)
+  void router.replace(p.sphere_id ? '/spheres/' + p.sphere_id : '/today')
+}
+async function archiveNow() {
+  panel.value = ''
+  if (await app.archiveProject(props.id, {})) afterArchive()
+}
 const note = ref('')
 watch(() => project.value?.id, () => { note.value = project.value?.note ?? ''; showDone.value = false }, { immediate: true })
 function saveNote() {
@@ -39,7 +56,9 @@ useAddContext(() => ({ anytime: true, project_id: props.id, sphere_id: project.v
   <template v-else>
     <header class="mb-4">
       <div class="flex items-center gap-3">
-        <ProgressPie :value="list.progress" :size="28" />
+        <button type="button" class="-m-2 rounded-full p-2 hover:bg-accent-soft" aria-label="Завершить или архивировать проект" data-test="project-circle" @click="panel = 'actions'">
+          <ProgressPie :value="list.progress" :size="28" class="block" />
+        </button>
         <h1 class="min-w-0 flex-1 text-2xl font-bold leading-tight [overflow-wrap:anywhere]">{{ project.name }}</h1>
       </div>
       <RouterLink v-if="sphere" :to="'/spheres/' + sphere.id" class="mt-1 inline-flex items-center gap-2 text-sm text-mute" title="Переименовать или убрать в архив можно на странице сферы">
@@ -70,5 +89,7 @@ useAddContext(() => ({ anytime: true, project_id: props.id, sphere_id: project.v
         </div>
       </div>
     </section>
+    <ProjectActions v-if="panel === 'actions'" :project-id="id" @close="panel = ''" @archive="archiveNow" @move="panel = 'move'" />
+    <ProjectArchive v-if="panel === 'move'" :project-id="id" @close="afterArchive" />
   </template>
 </template>

@@ -256,7 +256,7 @@ export const demoRepo: Repo = {
     write(s)
   },
   async moveHabit(id, sphereId) { const s = read(); const h = s.habits.find(x => x.id === id); if (h) h.sphere_id = sphereId; write(s) },
-  async moveRecurrence(id, sphereId) { const s = read(); const r = s.recurrences.find(x => x.id === id); if (r) r.sphere_id = sphereId; write(s) },
+  async moveRecurrence(id, sphereId) { const s = read(); const r = s.recurrences.find(x => x.id === id); if (r) { r.sphere_id = sphereId; r.project_id = null } write(s) },
   async archiveProject(id) { const s = read(); const p = s.projects.find(x => x.id === id); if (p) p.status = 'archived'; write(s) },
   async restoreProject(id) { const s = read(); const p = s.projects.find(x => x.id === id); if (p) p.status = 'active'; write(s) },
   async removeProject(id) {
