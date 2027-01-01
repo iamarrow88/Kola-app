@@ -13,6 +13,7 @@ import { GENERATED_DAYS, fmtLoad, monthSummary } from '../lib/monthMarks'
 import { matches } from '../lib/recurrence'
 import { budgetSum, fmtMoney } from '../lib/budget'
 import { dragSort } from '../lib/dragSort'
+import { useSwipe } from '../lib/swipe'
 import { byPosition } from '../lib/taskOrder'
 import { emptyCollapse, nextCollapse, splitHabits, type CollapseState } from '../lib/habitCollapse'
 import type { Habit, HabitDay, Task } from '../types'
@@ -35,6 +36,12 @@ watch(() => app.today, (now, before) => {
 })
 const isDay = computed(() => mode.value === 'list')
 function pickStripDay(d: string) { selDay.value = d; mode.value = 'list' }
+/** Стрелки ленты листают по дню, свайп по самой ленте — по неделе */
+const weekSwipe = useSwipe({
+  enabled: () => true,
+  right: () => { selDay.value = addDays(selDay.value, -7) },
+  left: () => { selDay.value = addDays(selDay.value, 7) },
+})
 const WD = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс']
 const weekDays = computed(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart(selDay.value), i)))
 const wdOf = (d: string) => WD[(new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7]
@@ -234,8 +241,8 @@ useAddContext(() => ({ date: mode.value === 'month' ? monthSel.value : selDay.va
   </div>
 
   <!-- Полоса недели: главная навигация по дням -->
-  <div v-if="mode !== 'month'" class="glass sticky top-[var(--timer-h,0px)] z-10 -mx-2 mb-3 flex items-center gap-0.5 rounded-2xl px-1 py-1" data-test="week-strip">
-    <button type="button" class="shrink-0 rounded-full px-1.5 py-3 text-mute hover:text-accent" aria-label="Предыдущая неделя" @click="selDay = addDays(selDay, -7)">‹</button>
+  <div v-if="mode !== 'month'" class="glass sticky top-[var(--timer-h,0px)] z-10 -mx-2 mb-3 flex items-center gap-0.5 rounded-2xl px-1 py-1 touch-pan-y" data-test="week-strip" v-on="weekSwipe.on" @click.capture="weekSwipe.click">
+    <button type="button" class="shrink-0 rounded-full px-1.5 py-3 text-mute hover:text-accent" aria-label="Предыдущий день" @click="pickStripDay(addDays(selDay, -1))">‹</button>
     <button v-for="d in weekDays" :key="d" type="button" class="flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-2xl py-1.5 transition"
       :class="d === selDay && isDay ? 'bg-accent-soft text-accent-deep ring-1 ring-accent/30' : d === app.today ? 'text-accent' : 'text-ink/80 hover:bg-accent-soft'"
       :aria-pressed="d === selDay && isDay" :aria-label="longDate(d) + (d === app.today ? ', сегодня' : '') + (app.overloadOn(d).length ? ', день перегружен' : '')" :data-day="d" @click="pickStripDay(d)">
@@ -246,7 +253,7 @@ useAddContext(() => ({ date: mode.value === 'month' ? monthSel.value : selDay.va
         <span v-if="app.overloadOn(d).length" class="h-1.5 w-1.5 rounded-full bg-amber-500" data-test="overload-mark"></span>
       </span>
     </button>
-    <button type="button" class="shrink-0 rounded-full px-1.5 py-3 text-mute hover:text-accent" aria-label="Следующая неделя" @click="selDay = addDays(selDay, 7)">›</button>
+    <button type="button" class="shrink-0 rounded-full px-1.5 py-3 text-mute hover:text-accent" aria-label="Следующий день" @click="pickStripDay(addDays(selDay, 1))">›</button>
   </div>
 
   <div v-if="app.modOn('cycle') && isDay && selDay === app.today" class="mb-3 flex flex-wrap items-center gap-2" data-test="cycle-line">

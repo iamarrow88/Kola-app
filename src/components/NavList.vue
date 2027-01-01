@@ -76,7 +76,7 @@ const extra = computed(() => [
       </div>
       <ul v-if="!collapsed.includes(s.id)">
         <li v-for="p in app.projectsOf(s.id)" :key="p.id">
-          <RouterLink :to="'/projects/' + p.id" :class="rowCls(isOn('/projects/' + p.id))">
+          <RouterLink :to="'/projects/' + p.id" :class="rowCls(isOn('/projects/' + p.id))" class="ml-10">
             <ProgressPie :value="progress(p.id)" :size="22" class="ml-0.5" />
             <span class="flex-1 truncate">{{ p.name }}</span>
             <span v-if="openIn(p.id)" class="text-base text-mute">{{ openIn(p.id) }}</span>
