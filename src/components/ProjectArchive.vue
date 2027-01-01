@@ -11,10 +11,11 @@ const app = useApp()
 
 type Dest = { sphere_id: string | null; project_id: string | null }
 const project = computed(() => app.projectById(props.projectId))
-const tasks = computed(() => app.data.tasks.filter(t => t.project_id === props.projectId && t.status !== 'done'))
+const tasks = computed(() => app.data.tasks.filter(t => t.project_id === props.projectId && t.status !== 'done' && !t.recurrence_id))
+const hasRepeats = computed(() => app.data.recurrences.some(r => r.project_id === props.projectId))
 // по умолчанию задача остаётся в той же сфере, но без проекта
 const dest = reactive<Record<string, Dest>>({})
-for (const t of app.data.tasks) if (t.project_id === props.projectId && t.status !== 'done') dest[t.id] = { sphere_id: project.value?.sphere_id ?? null, project_id: null }
+for (const t of app.data.tasks) if (t.project_id === props.projectId && t.status !== 'done' && !t.recurrence_id) dest[t.id] = { sphere_id: project.value?.sphere_id ?? null, project_id: null }
 
 const label = (d: Dest) => {
   const s = app.sphereById(d.sphere_id); const p = app.projectById(d.project_id)
@@ -66,6 +67,8 @@ async function archive() {
           </li>
         </ul>
       </template>
+
+      <p v-if="hasRepeats" class="text-sm text-mute">Повторяющиеся задачи останутся в сфере, без проекта.</p>
 
       <div class="flex gap-2">
         <button type="button" class="btn-primary flex-1" :disabled="busy" @click="archive">Архивировать</button>

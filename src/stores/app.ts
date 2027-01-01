@@ -1035,6 +1035,16 @@ export const useApp = defineStore('app', () => {
       await updateTask(taskId, { sphere_id: to.sphere_id, project_id: to.project_id })
       if (error.value) return false
     }
+    // повторы не уходят в архив вместе с проектом: правило и его задачи остаются в сфере без проекта
+    const sphere = projectById(id)?.sphere_id ?? null
+    for (const r of data.value.recurrences.filter(x => x.project_id === id)) {
+      if (!(await guard(async () => { await repo.moveRecurrence(r.id, sphere); return true }))) return false
+      r.project_id = null
+    }
+    for (const t of data.value.tasks.filter(x => x.project_id === id && x.recurrence_id && x.status !== 'done')) {
+      await updateTask(t.id, { sphere_id: sphere, project_id: null })
+      if (error.value) return false
+    }
     const ok = await guard(async () => { await repo.archiveProject(id); return true })
     if (ok) { const p = data.value.projects.find(x => x.id === id); if (p) p.status = 'archived' }
     return !!ok
